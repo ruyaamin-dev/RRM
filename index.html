@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام خبير لشراء الهواتف واللابتوبات</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #e2e8f0;
+        }
+
+        .container {
+            background: rgba(30, 41, 59, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid #334155;
+            border-radius: 24px;
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+
+        .device-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .device-btn {
+            flex: 1;
+            max-width: 250px;
+            padding: 18px 20px;
+            border-radius: 16px;
+            border: 2px solid #334155;
+            background: #1e293b;
+            color: #e2e8f0;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .device-btn .icon {
+            font-size: 2rem;
+        }
+
+        .device-btn:hover {
+            border-color: #38bdf8;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px -10px rgba(56, 189, 248, 0.3);
+        }
+
+        .device-btn.active {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.15);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        @media (max-width: 600px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .form-group select, .form-group input {
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .form-group select:focus, .form-group input:focus {
+            border-color: #38bdf8;
+        }
+
+        .form-group select option {
+            background: #0f172a;
+        }
+
+        .analyze-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #38bdf8, #818cf8);
+            color: #0f172a;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 25px;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -10px rgba(56, 189, 248, 0.4);
+        }
+
+        .analyze-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Results */
+        .results {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .result-card h3 {
+            color: #38bdf8;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .recommendation {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(129, 140, 248, 0.1));
+            border: 1px solid #38bdf8;
+            border-radius: 16px;
+            padding: 22px;
+            margin-bottom: 15px;
+        }
+
+        .recommendation .device-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .recommendation .price-tag {
+            font-size: 1.2rem;
+            color: #38bdf8;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .recommendation .reason {
+            color: #cbd5e1;
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        .score-bar {
+            margin-top: 14px;
+            height: 10px;
+            background: #1e293b;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            border-radius: 5px;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
+            transition: width 1s ease;
+        }
+
+        .score-label {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 6px;
+            text-align: left;
+        }
+
+        .specs-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .spec-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #1e293b;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .spec-item .label {
+            color: #94a3b8;
+        }
+
+        .spec-item .value {
+            color: #e2e8f0;
+            font-weight: 600;
+        }
+
+        .budget-warning {
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid #fbbf24;
+            color: #fbbf24;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .alt-options {
+            margin-top: 10px;
+        }
+
+        .alt-option {
+            padding: 10px 14px;
+            background: #1e293b;
+            border-radius: 10px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #334155;
+        }
+
+        .alt-option .name {
+            font-weight: 600;
+        }
+
+        .alt-option .price {
+            color: #38bdf8;
+        }
+
+        /* Device-specific fields */
+        .phone-fields, .laptop-fields {
+            transition: opacity 0.3s ease;
+        }
+
+        .phone-fields.hidden, .laptop-fields.hidden {
+            display: none;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #475569;
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🤖 نظام الخبير الذكي</h1>
+    <p class="subtitle">مساعدك الشخصي لاختيار أفضل هاتف أو لابتوب حسب احتياجاتك وميزانيتك</p>
+
+    <!-- Device Selection -->
+    <div class="device-selector">
+        <button class="device-btn active" id="btnPhone" onclick="selectDevice('phone')">
+            <span class="icon">📱</span>
+            <span>هاتف ذكي</span>
+        </button>
+        <button class="device-btn" id="btnLaptop" onclick="selectDevice('laptop')">
+            <span class="icon">💻</span>
+            <span>لابتوب</span>
+        </button>
+    </div>
+
+    <!-- Input Form -->
+    <div class="form-grid">
+        <!-- Budget -->
+        <div class="form-group">
+            <label>💰 الميزانية (بالدولار)</label>
+            <input type="number" id="budget" placeholder="مثال: 500" min="50" max="10000" value="500">
+        </div>
+
+        <!-- Usage -->
+        <div class="form-group">
+            <label>🎯 الاستخدام الأساسي</label>
+            <select id="usage">
+                <option value="basic">استخدام عادي (تصفح، سوشيال ميديا)</option>
+                <option value="gaming">ألعاب</option>
+                <option value="work">عمل / دراسة</option>
+                <option value="media">وسائط ومشاهدة أفلام</option>
+                <option value="professional">احترافي (مونتاج، برمجة، تصميم)</option>
+            </select>
+        </div>
+
+        <!-- Phone-specific fields -->
+        <div class="phone-fields form-group">
+            <label>📸 أهمية الكاميرا</label>
+            <select id="cameraImportance">
+                <option value="low">غير مهمة</option>
+                <option value="medium" selected>متوسطة</option>
+                <option value="high">عالية جداً</option>
+            </select>
+        </div>
+
+        <div class="phone-fields form-group">
+            <label>🔋 عمر البطارية</label>
+            <select id="batteryImportance">
+                <option value="low">غير مهم</option>
+                <option value="medium" selected>متوسط</option>
+                <option value="high">مهم جداً</option>
+            </select>
+        </div>
+
+        <div class="phone-fields form-group">
+            <label>📱 حجم الشاشة</label>
+            <select id="screenSize">
+                <option value="compact">مضغوط (أقل من 6.1")</option>
+                <option value="normal" selected>عادي (6.1" - 6.5")</option>
+                <option value="large">كبير (أكبر من 6.5")</option>
+            </select>
+        </div>
+
+        <div class="phone-fields form-group">
+            <label>🏷️ العلامة التجارية المفضلة</label>
+            <select id="brandPreference">
+                <option value="any" selected>لا فرق</option>
+                <option value="apple">Apple (آيفون)</option>
+                <option value="samsung">Samsung</option>
+                <option value="xiaomi">Xiaomi</option>
+                <option value="google">Google Pixel</option>
+                <option value="oneplus">OnePlus</option>
+            </select>
+        </div>
+
+        <!-- Laptop-specific fields -->
+        <div class="laptop-fields form-group hidden">
+            <label>🖥️ حجم الشاشة</label>
+            <select id="laptopScreen">
+                <option value="13">13 بوصة (محمول جداً)</option>
+                <option value="14" selected>14 بوصة (متوازن)</option>
+                <option value="15">15.6 بوصة (شاشة أكبر)</option>
+                <option value="17">17 بوصة (شاشة كبيرة)</option>
+            </select>
+        </div>
+
+        <div class="laptop-fields form-group hidden">
+            <label>⚖️ الوزن</label>
+            <select id="weightImportance">
+                <option value="low">غير مهم</option>
+                <option value="medium" selected>متوسط</option>
+                <option value="high">خفيف جداً ضروري</option>
+            </select>
+        </div>
+
+        <div class="laptop-fields form-group hidden">
+            <label>🎮 كرت الشاشة</label>
+            <select id="gpuNeed">
+                <option value="integrated" selected>مدمج (تكفيني)</option>
+                <option value="dedicated">منفصل (للألعاب/التصميم)</option>
+            </select>
+        </div>
+
+        <div class="laptop-fields form-group hidden">
+            <label>💾 سعة التخزين</label>
+            <select id="storageNeed">
+                <option value="256">256 GB</option>
+                <option value="512" selected>512 GB</option>
+                <option value="1024">1 TB</option>
+            </select>
+        </div>
+    </div>
+
+    <button class="analyze-btn" onclick="analyze()">🔍 تحليل واقتراح أفضل جهاز</button>
+
+    <!-- Results -->
+    <div class="results" id="results">
+        <!-- Dynamic content -->
+    </div>
+
+    <div class="footer">نظام خبير تجريبي - النتائج استرشادية بناءً على البيانات المدخلة</div>
+</div>
+
+<script>
+    // ==================== DATABASE ====================
+    const phones = [
+        // Budget phones
+        { name: "Xiaomi Redmi Note 13", price: 199, brand: "xiaomi", ram: 8, storage: 256, camera: 6, battery: 8, screen: 6.67, screenCat: "large", performance: 5, display: 6, os: "Android" },
+        { name: "Samsung Galaxy A25", price: 299, brand: "samsung", ram: 6, storage: 128, camera: 6, battery: 7, screen: 6.5, screenCat: "normal", performance: 5, display: 7, os: "Android" },
+        { name: "Xiaomi Poco X6", price: 349, brand: "xiaomi", ram: 8, storage: 256, camera: 7, battery: 8, screen: 6.67, screenCat: "large", performance: 7, display: 7, os: "Android" },
+        { name: "Google Pixel 7a", price: 399, brand: "google", ram: 8, storage: 128, camera: 9, battery: 7, screen: 6.1, screenCat: "normal", performance: 8, display: 8, os: "Android" },
+        { name: "Samsung Galaxy A55", price: 449, brand: "samsung", ram: 8, storage: 256, camera: 8, battery: 8, screen: 6.6, screenCat: "large", performance: 7, display: 8, os: "Android" },
+        { name: "OnePlus Nord 3", price: 499, brand: "oneplus", ram: 12, storage: 256, camera: 8, battery: 8, screen: 6.74, screenCat: "large", performance: 9, display: 8, os: "Android" },
+        { name: "Google Pixel 8", price: 699, brand: "google", ram: 8, storage: 128, camera: 10, battery: 8, screen: 6.2, screenCat: "normal", performance: 9, display: 9, os: "Android" },
+        { name: "Samsung Galaxy S24", price: 799, brand: "samsung", ram: 8, storage: 256, camera: 9, battery: 8, screen: 6.2, screenCat: "normal", performance: 10, display: 10, os: "Android" },
+        { name: "iPhone 13", price: 599, brand: "apple", ram: 4, storage: 128, camera: 9, battery: 8, screen: 6.1, screenCat: "normal", performance: 9, display: 9, os: "iOS" },
+        { name: "iPhone 15", price: 799, brand: "apple", ram: 6, storage: 128, camera: 10, battery: 9, screen: 6.1, screenCat: "normal", performance: 10, display: 10, os: "iOS" },
+        { name: "iPhone 15 Pro Max", price: 1199, brand: "apple", ram: 8, storage: 256, camera: 10, battery: 10, screen: 6.7, screenCat: "large", performance: 10, display: 10, os: "iOS" },
+        { name: "Samsung Galaxy S24 Ultra", price: 1299, brand: "samsung", ram: 12, storage: 256, camera: 10, battery: 10, screen: 6.8, screenCat: "large", performance: 10, display: 10, os: "Android" },
+        { name: "Xiaomi 14 Ultra", price: 1099, brand: "xiaomi", ram: 16, storage: 512, camera: 10, battery: 9, screen: 6.73, screenCat: "large", performance: 10, display: 10, os: "Android" },
+    ];
+
+    const laptops = [
+        { name: "Lenovo IdeaPad Slim 3", price: 399, ram: 8, storage: 256, cpu: 5, gpu: "integrated", gpuScore: 3, screen: 15.6, weight: 1.6, weightScore: 6, performance: 4, display: 5, brand: "lenovo" },
+        { name: "ASUS Vivobook 15", price: 499, ram: 8, storage: 512, cpu: 6, gpu: "integrated", gpuScore: 4, screen: 15.6, weight: 1.7, weightScore: 5, performance: 5, display: 6, brand: "asus" },
+        { name: "Acer Aspire 5", price: 549, ram: 16, storage: 512, cpu: 6, gpu: "integrated", gpuScore: 4, screen: 15.6, weight: 1.8, weightScore: 5, performance: 6, display: 6, brand: "acer" },
+        { name: "Lenovo IdeaPad Gaming 3", price: 699, ram: 8, storage: 512, cpu: 7, gpu: "dedicated", gpuScore: 6, screen: 15.6, weight: 2.2, weightScore: 3, performance: 7, display: 6, brand: "lenovo" },
+        { name: "HP Pavilion 14", price: 749, ram: 16, storage: 512, cpu: 7, gpu: "integrated", gpuScore: 5, screen: 14, weight: 1.4, weightScore: 8, performance: 7, display: 7, brand: "hp" },
+        { name: "MacBook Air M2", price: 999, ram: 8, storage: 256, cpu: 9, gpu: "integrated", gpuScore: 7, screen: 13.6, weight: 1.24, weightScore: 9, performance: 9, display: 9, brand: "apple" },
+        { name: "Dell XPS 13", price: 1099, ram: 16, storage: 512, cpu: 8, gpu: "integrated", gpuScore: 5, screen: 13.4, weight: 1.2, weightScore: 10, performance: 8, display: 9, brand: "dell" },
+        { name: "ASUS ROG Zephyrus G14", price: 1399, ram: 16, storage: 512, cpu: 9, gpu: "dedicated", gpuScore: 9, screen: 14, weight: 1.7, weightScore: 6, performance: 9, display: 9, brand: "asus" },
+        { name: "MacBook Pro 14 M3", price: 1599, ram: 8, storage: 512, cpu: 10, gpu: "integrated", gpuScore: 8, screen: 14.2, weight: 1.55, weightScore: 7, performance: 10, display: 10, brand: "apple" },
+        { name: "Lenovo ThinkPad X1 Carbon", price: 1699, ram: 16, storage: 512, cpu: 9, gpu: "integrated", gpuScore: 5, screen: 14, weight: 1.12, weightScore: 10, performance: 9, display: 9, brand: "lenovo" },
+        { name: "Razer Blade 15", price: 1799, ram: 16, storage: 1024, cpu: 9, gpu: "dedicated", gpuScore: 10, screen: 15.6, weight: 2.0, weightScore: 4, performance: 10, display: 9, brand: "razer" },
+        { name: "MSI Raider GE78", price: 2499, ram: 32, storage: 1024, cpu: 10, gpu: "dedicated", gpuScore: 10, screen: 17, weight: 3.1, weightScore: 2, performance: 10, display: 10, brand: "msi" },
+    ];
+
+    let currentDevice = 'phone';
+
+    // ==================== DEVICE SWITCHING ====================
+    function selectDevice(type) {
+        currentDevice = type;
+        document.getElementById('btnPhone').classList.toggle('active', type === 'phone');
+        document.getElementById('btnLaptop').classList.toggle('active', type === 'laptop');
+
+        document.querySelectorAll('.phone-fields').forEach(el => {
+            el.classList.toggle('hidden', type !== 'phone');
+        });
+        document.querySelectorAll('.laptop-fields').forEach(el => {
+            el.classList.toggle('hidden', type !== 'laptop');
+        });
+
+        document.getElementById('results').classList.remove('show');
+    }
+
+    // ==================== SCORING ENGINE ====================
+    function scorePhone(phone, prefs) {
+        let score = 0;
+        let maxScore = 0;
+        const weights = {};
+
+        // Budget fit (30 points)
+        const budgetWeight = 30;
+        if (phone.price <= prefs.budget) {
+            // Better if it uses more of the budget efficiently (value)
+            const usage = phone.price / prefs.budget;
+            score += budgetWeight * (0.5 + 0.5 * Math.min(usage, 1));
+        } else {
+            // Penalty for over budget
+            const over = (phone.price - prefs.budget) / prefs.budget;
+            score += budgetWeight * Math.max(0, 1 - over * 2);
+        }
+        maxScore += budgetWeight;
+
+        // Usage match (25 points)
+        let usageScore = 0;
+        if (prefs.usage === 'basic') {
+            usageScore = (phone.performance * 2 + phone.battery * 2 + phone.display) / 5;
+        } else if (prefs.usage === 'gaming') {
+            usageScore = (phone.performance * 3 + phone.battery * 1.5 + phone.display) / 5.5;
+        } else if (prefs.usage === 'work') {
+            usageScore = (phone.performance * 2 + phone.battery * 2 + phone.display) / 5;
+        } else if (prefs.usage === 'media') {
+            usageScore = (phone.display * 3 + phone.battery * 2 + phone.camera) / 6;
+        } else if (prefs.usage === 'professional') {
+            usageScore = (phone.camera * 3 + phone.performance * 2 + phone.display * 2) / 7;
+        }
+        score += (usageScore / 10) * 25;
+        maxScore += 25;
+
+        // Camera importance (15 points)
+        const camWeight = prefs.cameraImportance === 'high' ? 15 : prefs.cameraImportance === 'medium' ? 10 : 5;
+        score += (phone.camera / 10) * camWeight;
+        maxScore += camWeight;
+
+        // Battery importance (15 points)
+        const batWeight = prefs.batteryImportance === 'high' ? 15 : prefs.batteryImportance === 'medium' ? 10 : 5;
+        score += (phone.battery / 10) * batWeight;
+        maxScore += batWeight;
+
+        // Screen size preference (10 points)
+        const screenScore = phone.screenCat === prefs.screenSize ? 10 : 4;
+        score += screenScore;
+        maxScore += 10;
+
+        // Brand preference (5 points)
+        if (prefs.brandPreference === 'any') {
+            score += 5;
+        } else if (phone.brand === prefs.brandPreference) {
+            score += 5;
+        }
+        maxScore += 5;
+
+        return { score: Math.round((score / maxScore) * 100), maxScore };
+    }
+
+    function scoreLaptop(laptop, prefs) {
+        let score = 0;
+        let maxScore = 0;
+
+        // Budget fit (30 points)
+        const budgetWeight = 30;
+        if (laptop.price <= prefs.budget) {
+            const usage = laptop.price / prefs.budget;
+            score += budgetWeight * (0.5 + 0.5 * Math.min(usage, 1));
+        } else {
+            const over = (laptop.price - prefs.budget) / prefs.budget;
+            score += budgetWeight * Math.max(0, 1 - over * 2);
+        }
+        maxScore += budgetWeight;
+
+        // Usage match (25 points)
+        let usageScore = 0;
+        if (prefs.usage === 'basic') {
+            usageScore = (laptop.performance * 2 + laptop.display + laptop.weightScore) / 4;
+        } else if (prefs.usage === 'gaming') {
+            usageScore = (laptop.gpuScore * 3 + laptop.performance * 2 + laptop.display) / 6;
+        } else if (prefs.usage === 'work') {
+            usageScore = (laptop.performance * 2 + laptop.display * 2 + laptop.weightScore) / 5;
+        } else if (prefs.usage === 'media') {
+            usageScore = (laptop.display * 3 + laptop.performance * 2) / 5;
+        } else if (prefs.usage === 'professional') {
+            usageScore = (laptop.performance * 3 + laptop.gpuScore * 2 + laptop.display * 2) / 7;
+        }
+        score += (usageScore / 10) * 25;
+        maxScore += 25;
+
+        // Screen size (10 points)
+        const screenPref = parseFloat(prefs.laptopScreen);
+        const screenDiff = Math.abs(laptop.screen - screenPref);
+        score += Math.max(0, 10 - screenDiff * 2);
+        maxScore += 10;
+
+        // Weight importance (10 points)
+        const weightW = prefs.weightImportance === 'high' ? 10 : prefs.weightImportance === 'medium' ? 6 : 3;
+        score += (laptop.weightScore / 10) * weightW;
+        maxScore += weightW;
+
+        // GPU need (15 points)
+        if (prefs.gpuNeed === 'dedicated') {
+            score += (laptop.gpu === 'dedicated' ? 15 : 3);
+        } else {
+            score += (laptop.gpu === 'integrated' ? 15 : 10);
+        }
+        maxScore += 15;
+
+        // Storage need (10 points)
+        const storagePref = parseInt(prefs.storageNeed);
+        if (laptop.storage >= storagePref) {
+            score += 10;
+        } else {
+            score += (laptop.storage / storagePref) * 10;
+        }
+        maxScore += 10;
+
+        return { score: Math.round((score / maxScore) * 100), maxScore };
+    }
+
+    // ==================== ANALYSIS ====================
+    function analyze() {
+        const budget = parseFloat(document.getElementById('budget').value) || 500;
+        const usage = document.getElementById('usage').value;
+
+        if (budget < 50) {
+            alert('الرجاء إدخال ميزانية صالحة (50 دولار على الأقل)');
+            return;
+        }
+
+        let results = [];
+        let deviceList;
+        let prefs;
+
+        if (currentDevice === 'phone') {
+            prefs = {
+                budget,
+                usage,
+                cameraImportance: document.getElementById('cameraImportance').value,
+                batteryImportance: document.getElementById('batteryImportance').value,
+                screenSize: document.getElementById('screenSize').value,
+                brandPreference: document.getElementById('brandPreference').value,
+            };
+            deviceList = phones;
+            results = phones.map(p => ({ ...p, ...scorePhone(p, prefs) }));
+        } else {
+            prefs = {
+                budget,
+                usage,
+                laptopScreen: document.getElementById('laptopScreen').value,
+                weightImportance: document.getElementById('weightImportance').value,
+                gpuNeed: document.getElementById('gpuNeed').value,
+                storageNeed: document.getElementById('storageNeed').value,
+            };
+            deviceList = laptops;
+            results = laptops.map(l => ({ ...l, ...scoreLaptop(l, prefs) }));
+        }
+
+        // Sort by score descending
+        results.sort((a, b) => b.score - a.score);
+
+        // Filter affordable first, then include over-budget as warning
+        const affordable = results.filter(r => r.price <= budget * 1.1);
+        const overBudget = results.filter(r => r.price > budget * 1.1);
+
+        // If no affordable options, show cheapest available
+        let topResults;
+        if (affordable.length === 0) {
+            topResults = results.slice(0, 3);
+        } else {
+            topResults = affordable.slice(0, 3);
+        }
+
+        renderResults(topResults, results, budget, prefs);
+        document.getElementById('results').classList.add('show');
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // ==================== RENDERING ====================
+    function renderResults(topResults, allResults, budget, prefs) {
+        const container = document.getElementById('results');
+        let html = '';
+
+        // Check if top result is over budget
+        if (topResults[0].price > budget) {
+            html += `<div class="budget-warning">⚠️ أفضل الخيارات المتاحة تتجاوز ميزانيتك قليلاً. قد تحتاج لزيادة الميزانية أو اختيار خيار أقل.</div>`;
+        }
+
+        // Main recommendation
+        const best = topResults[0];
+        const typeLabel = currentDevice === 'phone' ? 'هاتف' : 'لابتوب';
+        const emoji = currentDevice === 'phone' ? '📱' : '💻';
+
+        html += `
+            <div class="recommendation">
+                <div style="font-size:0.85rem; color:#94a3b8; margin-bottom:6px;">${emoji} أفضل ${typeLabel} مقترح</div>
+                <div class="device-name">${best.name}</div>
+                <div class="price-tag">$${best.price}</div>
+                <div class="score-bar">
+                    <div class="score-fill" style="width:${best.score}%"></div>
+                </div>
+                <div class="score-label">نسبة التوافق: ${best.score}%</div>
+                <div class="reason">${getReason(best, prefs)}</div>
+            </div>
+        `;
+
+        // Specs
+        html += `<div class="result-card"><h3>📋 المواصفات</h3><div class="specs-list">`;
+        if (currentDevice === 'phone') {
+            html += `
+                <div class="spec-item"><span class="label">الذاكرة العشوائية</span><span class="value">${best.ram} GB</span></div>
+                <div class="spec-item"><span class="label">التخزين</span><span class="value">${best.storage} GB</span></div>
+                <div class="spec-item"><span class="label">الشاشة</span><span class="value">${best.screen}"</span></div>
+                <div class="spec-item"><span class="label">نظام التشغيل</span><span class="value">${best.os}</span></div>
+            `;
+        } else {
+            html += `
+                <div class="spec-item"><span class="label">الذاكرة العشوائية</span><span class="value">${best.ram} GB</span></div>
+                <div class="spec-item"><span class="label">التخزين</span><span class="value">${best.storage} GB</span></div>
+                <div class="spec-item"><span class="label">الشاشة</span><span class="value">${best.screen}"</span></div>
+                <div class="spec-item"><span class="label">الوزن</span><span class="value">${best.weight} kg</span></div>
+                <div class="spec-item"><span class="label">كرت الشاشة</span><span class="value">${best.gpu === 'dedicated' ? 'منفصل' : 'مدمج'}</span></div>
+            `;
+        }
+        html += `</div></div>`;
+
+        // Alternative options
+        if (topResults.length > 1) {
+            html += `<div class="result-card"><h3>🔄 خيارات بديلة</h3><div class="alt-options">`;
+            for (let i = 1; i < topResults.length; i++) {
+                const alt = topResults[i];
+                html += `
+                    <div class="alt-option">
+                        <span class="name">${alt.name}</span>
+                        <span class="price">$${alt.price}</span>
+                    </div>
+                `;
+            }
+            html += `</div></div>`;
+        }
+
+        // Price comparison note
+        html += `<div class="result-card"><h3>💡 نصائح إضافية</h3><div class="reason" style="color:#cbd5e1; line-height:1.8;">`;
+        html += getAdvice(best, prefs, budget);
+        html += `</div></div>`;
+
+        container.innerHTML = html;
+    }
+
+    function getReason(device, prefs) {
+        const reasons = [];
+        if (device.price <= prefs.budget) {
+            reasons.push('✅ ضمن ميزانيتك');
+        } else {
+            reasons.push('⚠️ يتجاوز الميزانية قليلاً');
+        }
+
+        if (currentDevice === 'phone') {
+            if (prefs.cameraImportance === 'high' && device.camera >= 8) reasons.push('📸 كاميرا ممتازة');
+            if (prefs.batteryImportance === 'high' && device.battery >= 8) reasons.push('🔋 بطارية طويلة الأمد');
+            if (prefs.usage === 'gaming' && device.performance >= 8) reasons.push('🎮 أداء قوي للألعاب');
+            if (device.screenCat === prefs.screenSize) reasons.push('📱 حجم الشاشة المطلوب');
+        } else {
+            if (prefs.usage === 'gaming' && device.gpu === 'dedicated') reasons.push('🎮 كرت شاشة منفصل للألعاب');
+            if (prefs.weightImportance === 'high' && device.weightScore >= 8) reasons.push('⚖️ خفيف الوزن');
+            if (prefs.usage === 'professional' && device.performance >= 8) reasons.push('💼 أداء احترافي');
+            if (prefs.gpuNeed === 'dedicated' && device.gpu === 'dedicated') reasons.push('🎨 مناسب للتصميم والمونتاج');
+        }
+
+        return reasons.join(' • ');
+    }
+
+    function getAdvice(device, prefs, budget) {
+        let advice = '';
+        if (currentDevice === 'phone') {
+            if (device.price < budget * 0.7) {
+                advice += '💰 هناك فائض في الميزانية. يمكنك التفكير في ترقية أعلى أو شراء ملحقات (سماعات، شاحن سريع).<br>';
+            }
+            if (prefs.usage === 'gaming') {
+                advice += '🎮 للألعاب، تأكد من وجود تبريد جيد وربما شراء يد تحكم.<br>';
+            }
+            if (prefs.cameraImportance === 'high') {
+                advice += '📸 للتصوير الاحترافي، فكر في شراء حافظة وواقي شاشة وحامل ثلاثي.<br>';
+            }
+            advice += '🔍 قارن الأسعار عبر المتاجر المختلفة قبل الشراء.';
+        } else {
+            if (device.price < budget * 0.7) {
+                advice += '💰 يمكنك ترقية الذاكرة أو التخزين لاحقاً أو شراء ملحقات (ماوس، حقيبة).<br>';
+            }
+            if (prefs.usage === 'professional') {
+                advice += '💼 للاستخدام الاحترافي، ركز على جودة الشاشة وسرعة المعالج.<br>';
+            }
+            if (prefs.gpuNeed === 'dedicated') {
+                advice += '🎮 كرت الشاشة المنفصل مهم للألعاب والتصميم، تأكد من قوة التبريد.<br>';
+            }
+            advice += '🔋 ابحث عن لابتوب ببطارية تدوم طويلاً إذا كنت تتنقل كثيراً.';
+        }
+        return advice;
+    }
+
+    // Initialize
+    selectDevice('phone');
+</script>
+
+</body>
+</html>
